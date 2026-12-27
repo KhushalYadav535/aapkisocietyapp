@@ -39,7 +39,6 @@ config.transformer = {
 
 config.resolver = {
   ...config.resolver,
-  unstable_enablePackageExports: false,
   sourceExts: [...(config.resolver.sourceExts || []), 'mjs'],
 };
 

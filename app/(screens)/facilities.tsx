@@ -1,13 +1,48 @@
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  RefreshControl, ActivityIndicator, Alert,
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  RefreshControl,
+  ActivityIndicator,
+  Alert,
+  StatusBar,
+  Dimensions,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { facilityAPI } from '../../lib/api';
 import { useThemeStore } from '../../store/themeStore';
-import { Colors } from '../../constants/Colors';
+import { Colors, Typography } from '../../constants/Colors';
+import {
+  PageHeader,
+  SurfaceCard,
+  StatusPill,
+  EmptyState,
+} from '../../components/EditorialUI';
+import {
+  Building2,
+  Dumbbell,
+  Waves,
+  Trees,
+  Trophy,
+  Sparkles,
+  Users,
+} from 'lucide-react-native';
+
+const { width } = Dimensions.get('window');
+const CARD_W = (width - 52) / 2;
+
+const FACILITY_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
+  GYM: { icon: Dumbbell, color: '#EA580C', bg: '#FFF7ED' },
+  POOL: { icon: Waves, color: '#0284C7', bg: '#F0F9FF' },
+  CLUBHOUSE: { icon: Sparkles, color: '#4F46E5', bg: '#EEF2FF' },
+  GARDEN: { icon: Trees, color: '#059669', bg: '#ECFDF5' },
+  TENNIS: { icon: Trophy, color: '#D97706', bg: '#FFFBEB' },
+  BADMINTON: { icon: Trophy, color: '#7C3AED', bg: '#F5F3FF' },
+  HALL: { icon: Building2, color: '#DB2777', bg: '#FDF2F8' },
+  DEFAULT: { icon: Building2, color: '#4F46E5', bg: '#EEF2FF' },
+};
 
 export default function FacilitiesScreen() {
   const { theme } = useThemeStore();
@@ -15,65 +50,91 @@ export default function FacilitiesScreen() {
 
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['facilities'],
-    queryFn: () => facilityAPI.getAll().then(r => r.data),
+    queryFn: () => facilityAPI.getAll().then((r) => r.data),
   });
 
   const facilities: any[] = data?.facilities || [];
 
-  const FACILITY_EMOJIS: Record<string, string> = {
-    GYM: '💪', POOL: '🏊', CLUBHOUSE: '🏛️', GARDEN: '🌳',
-    TENNIS: '🎾', BADMINTON: '🏸', PLAYGROUND: '🛝', HALL: '🎪',
-    DEFAULT: '🏢',
-  };
-
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor={colors.primary} />
+        }
         contentContainerStyle={styles.scroll}
       >
-        <LinearGradient colors={['#10b981', '#059669']} style={styles.header}>
-          <Text style={styles.headerTitle}>🏢 Facilities</Text>
-          <Text style={styles.headerSub}>Book society amenities</Text>
-        </LinearGradient>
+        <PageHeader
+          showBack
+          eyebrow="AMENITIES"
+          title="Facilities"
+          subtitle="Explore and book society clubhouses & courts"
+        />
 
         {isLoading ? (
-          <View style={styles.loadingWrap}><ActivityIndicator size="large" color={colors.primary} /></View>
-        ) : facilities.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <Text style={styles.emptyEmoji}>🏢</Text>
-            <Text style={[styles.emptyText, { color: colors.textMuted }]}>No facilities available</Text>
+          <View style={styles.loadingWrap}>
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
+        ) : facilities.length === 0 ? (
+          <EmptyState
+            icon={Building2}
+            title="No facilities available"
+            subtitle="Society amenities configured by your admin will appear here."
+          />
         ) : (
           <View style={styles.grid}>
             {facilities.map((f: any, i: number) => {
-              const emoji = FACILITY_EMOJIS[f.name?.toUpperCase().split(' ')[0]] || FACILITY_EMOJIS.DEFAULT;
+              const key = f.name?.toUpperCase().split(' ')[0] || 'DEFAULT';
+              const cfg = FACILITY_ICONS[key] || FACILITY_ICONS.DEFAULT;
+              const Icon = cfg.icon;
               const isAvailable = f.is_available !== false;
               return (
-                <Animated.View key={f.id} entering={FadeInDown.delay(i * 80).duration(400)} style={styles.gridItem}>
-                  <TouchableOpacity
+                <Animated.View
+                  key={f.id}
+                  entering={FadeInDown.delay(i * 60).duration(400)}
+                  style={{ width: CARD_W }}
+                >
+                  <SurfaceCard
                     onPress={() => {
-                      if (!isAvailable) { Alert.alert('Unavailable', 'This facility is currently unavailable.'); return; }
-                      Alert.alert(f.name, `Capacity: ${f.capacity || 'N/A'}\n\nBooking via the society admin. Please contact your society manager to book this facility.`);
+                      if (!isAvailable) {
+                        Alert.alert('Unavailable', 'This facility is currently unavailable.');
+                        return;
+                      }
+                      Alert.alert(
+                        f.name,
+                        `Capacity: ${f.capacity || 'N/A'}\n\nBooking is managed via the society admin desk. Please contact your society manager to reserve this slot.`
+                      );
                     }}
-                    activeOpacity={0.8}
-                    style={[styles.facilityCard, { backgroundColor: colors.card, borderColor: colors.cardBorder, opacity: isAvailable ? 1 : 0.6 }]}
+                    style={[styles.facilityCard, !isAvailable ? { opacity: 0.6 } : undefined]}
                   >
-                    <View style={[styles.facilityIcon, { backgroundColor: isAvailable ? '#eef2ff' : colors.surfaceSecondary }]}>
-                      <Text style={styles.facilityEmoji}>{emoji}</Text>
+                    <View style={[styles.facilityIcon, { backgroundColor: cfg.bg }]}>
+                      <Icon size={24} color={cfg.color} strokeWidth={2} />
                     </View>
-                    <Text style={[styles.facilityName, { color: colors.text }]} numberOfLines={1}>{f.name}</Text>
-                    {f.capacity && <Text style={[styles.facilityCap, { color: colors.textMuted }]}>Cap: {f.capacity}</Text>}
-                    <View style={[styles.availBadge, { backgroundColor: isAvailable ? '#ecfdf5' : '#fef2f2' }]}>
-                      <Text style={[styles.availText, { color: isAvailable ? '#065f46' : '#b91c1c' }]}>
-                        {isAvailable ? 'Available' : 'Unavailable'}
+                    <Text style={[styles.facilityName, { color: colors.text }]} numberOfLines={1}>
+                      {f.name}
+                    </Text>
+                    {f.capacity ? (
+                      <View style={styles.capRow}>
+                        <Users size={12} color={colors.textMuted} />
+                        <Text style={[styles.facilityCap, { color: colors.textSecondary }]}>
+                          Cap: {f.capacity}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <StatusPill
+                      label={isAvailable ? 'Available' : 'Unavailable'}
+                      color={isAvailable ? colors.success : colors.error}
+                      bg={isAvailable ? colors.successBg : colors.errorBg}
+                      dot
+                    />
+                    {f.booking_price ? (
+                      <Text style={[styles.facilityPrice, Typography.tabular, { color: colors.primary }]}>
+                        ₹{f.booking_price}/hr
                       </Text>
-                    </View>
-                    {f.booking_price && (
-                      <Text style={[styles.facilityPrice, { color: colors.primary }]}>₹{f.booking_price}/hr</Text>
-                    )}
-                  </TouchableOpacity>
+                    ) : null}
+                  </SurfaceCard>
                 </Animated.View>
               );
             })}
@@ -87,25 +148,29 @@ export default function FacilitiesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { paddingBottom: 32 },
-  header: { margin: 16, borderRadius: 20, padding: 20 },
-  headerTitle: { fontSize: 20, fontWeight: '800', color: '#fff' },
-  headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 4 },
-  loadingWrap: { padding: 40, alignItems: 'center' },
-  emptyWrap: { padding: 60, alignItems: 'center', gap: 12 },
-  emptyEmoji: { fontSize: 48 },
-  emptyText: { fontSize: 16, fontWeight: '600' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16 },
-  gridItem: { width: '47%' },
-  facilityCard: {
-    borderRadius: 18, padding: 16, borderWidth: 1, alignItems: 'center', gap: 8,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04, shadowRadius: 8, elevation: 2,
+  loadingWrap: { padding: 60, alignItems: 'center' },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingHorizontal: 20,
+    marginTop: 18,
   },
-  facilityIcon: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  facilityEmoji: { fontSize: 28 },
-  facilityName: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
-  facilityCap: { fontSize: 12 },
-  availBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
-  availText: { fontSize: 11, fontWeight: '700' },
-  facilityPrice: { fontSize: 13, fontWeight: '700' },
+  facilityCard: {
+    padding: 16,
+    alignItems: 'center',
+    gap: 9,
+  },
+  facilityIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  facilityName: { fontSize: 15, fontWeight: '700', textAlign: 'center', letterSpacing: -0.2 },
+  capRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  facilityCap: { fontSize: 12, fontWeight: '500' },
+  facilityPrice: { fontSize: 13, fontWeight: '800', marginTop: 2 },
 });

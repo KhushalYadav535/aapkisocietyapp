@@ -32,7 +32,6 @@ export default function RootLayout() {
     if (isLoading) return;
     const inAuthGroup = segments[0] === '(tabs)' || segments[0] === '(screens)';
     if (!isAuthenticated && inAuthGroup) {
-      // Small timeout ensures layout is fully mounted before redirecting to avoid race conditions
       setTimeout(() => {
         router.replace('/login');
       }, 0);
@@ -47,33 +46,29 @@ export default function RootLayout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.background },
-            animation: 'fade',
+            animation: 'fade_from_bottom',
           }}
         >
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           {[
-            { name: '(screens)/visitors',          title: 'Visitor Log'        },
-            { name: '(screens)/facilities',         title: 'Facilities'         },
-            { name: '(screens)/vehicles',           title: 'Vehicles & Parking' },
-            { name: '(screens)/messages',           title: 'Messages'           },
-            { name: '(screens)/meetings',           title: 'Meetings & Polls'   },
-            { name: '(screens)/vendors',            title: 'Vendors'            },
-            { name: '(screens)/sos',                title: 'SOS Alerts'         },
-            { name: '(screens)/emergency-contacts', title: 'Emergency Contacts' },
-            { name: '(screens)/notifications',      title: 'Notifications'      },
-          ].map(({ name, title }) => (
+            '(screens)/visitors',
+            '(screens)/facilities',
+            '(screens)/vehicles',
+            '(screens)/messages',
+            '(screens)/meetings',
+            '(screens)/vendors',
+            '(screens)/sos',
+            '(screens)/emergency-contacts',
+            '(screens)/notifications',
+          ].map((name) => (
             <Stack.Screen
               key={name}
               name={name}
               options={{
-                headerShown: true,
-                title,
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.text,
-                headerTitleStyle: { fontWeight: '700', fontSize: 17 },
-                headerShadowVisible: false,
+                headerShown: false,
+                animation: 'slide_from_right',
               }}
             />
           ))}

@@ -1,29 +1,59 @@
-import { Tabs, router, Redirect } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { View, Text, StyleSheet, Platform } from 'react-native';
-import { useEffect } from 'react';
-import { useAuthStore } from '../../store/authStore';
+import * as Haptics from 'expo-haptics';
+import {
+  Home,
+  ReceiptText,
+  MessageSquareWarning,
+  Bell,
+  User,
+} from 'lucide-react-native';
 import { useThemeStore } from '../../store/themeStore';
 import { Colors } from '../../constants/Colors';
-import { LinearGradient } from 'expo-linear-gradient';
 
-function TabIcon({ icon, label, focused, color }: { icon: string; label: string; focused: boolean; color: string }) {
+function TabIcon({
+  Icon,
+  label,
+  focused,
+  activeBg,
+  activeText,
+  inactiveColor,
+}: {
+  Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  label: string;
+  focused: boolean;
+  activeBg: string;
+  activeText: string;
+  inactiveColor: string;
+}) {
   return (
     <View style={tabStyles.iconWrap}>
-      {focused ? (
-        <LinearGradient
-          colors={['#5B4FE9', '#8B5CF6']}
-          style={tabStyles.activeContainer}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <Text style={tabStyles.activeIcon}>{icon}</Text>
-        </LinearGradient>
-      ) : (
-        <View style={tabStyles.inactiveContainer}>
-          <Text style={tabStyles.inactiveIcon}>{icon}</Text>
-        </View>
-      )}
-      <Text style={[tabStyles.label, { color: focused ? '#5B4FE9' : '#94A3B8' }]}>{label}</Text>
+      <View
+        style={[
+          tabStyles.pill,
+          focused
+            ? { backgroundColor: activeBg }
+            : { backgroundColor: 'transparent' },
+        ]}
+      >
+        <Icon
+          size={19}
+          color={focused ? activeText : inactiveColor}
+          strokeWidth={focused ? 2.3 : 1.9}
+        />
+      </View>
+      <Text
+        style={[
+          tabStyles.label,
+          {
+            color: focused ? activeBg : inactiveColor,
+            fontWeight: focused ? '800' : '600',
+          },
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -32,92 +62,135 @@ const tabStyles = StyleSheet.create({
   iconWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 6,
     gap: 3,
     minWidth: 56,
   },
-  activeContainer: {
+  pill: {
     width: 44,
     height: 30,
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inactiveContainer: {
-    width: 44,
-    height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
+  label: {
+    fontSize: 10,
+    letterSpacing: 0.1,
   },
-  activeIcon: { fontSize: 16 },
-  inactiveIcon: { fontSize: 18 },
-  label: { fontSize: 10, fontWeight: '600', letterSpacing: 0.1 },
 });
 
 export default function TabsLayout() {
-  const { isAuthenticated, isLoading } = useAuthStore();
   const { theme } = useThemeStore();
   const colors = Colors[theme];
+  const isDark = theme === 'dark';
+
+  const activeBg = isDark ? colors.primary : '#141413';
+  const activeText = '#FFFFFF';
 
   return (
     <Tabs
+      screenListeners={{
+        tabPress: () => {
+          Haptics.selectionAsync();
+        },
+      }}
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.tabBar,
-          borderTopColor: colors.tabBarBorder,
+          position: 'absolute',
+          left: 16,
+          right: 16,
+          bottom: Platform.OS === 'ios' ? 22 : 14,
+          backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.97)',
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 72,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 10,
-          paddingTop: 4,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.06,
-          shadowRadius: 16,
+          borderWidth: 1,
+          borderColor: isDark ? '#1F2937' : '#E8E4DC',
+          borderTopColor: isDark ? '#1F2937' : '#E8E4DC',
+          borderRadius: 26,
+          height: 68,
+          paddingBottom: 6,
+          paddingTop: 6,
+          paddingHorizontal: 6,
+          shadowColor: '#141413',
+          shadowOffset: { width: 0, height: 12 },
+          shadowOpacity: isDark ? 0.35 : 0.1,
+          shadowRadius: 24,
           elevation: 12,
         },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.tabIconDefault,
         tabBarShowLabel: false,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ focused, color }) => (
-            <TabIcon icon="⌂" label="Home" focused={focused} color={color} />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon
+              Icon={Home}
+              label="Home"
+              focused={focused}
+              activeBg={activeBg}
+              activeText={activeText}
+              inactiveColor={colors.tabIconDefault}
+            />
           ),
         }}
       />
       <Tabs.Screen
         name="billing"
         options={{
-          tabBarIcon: ({ focused, color }) => (
-            <TabIcon icon="₹" label="Billing" focused={focused} color={color} />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon
+              Icon={ReceiptText}
+              label="Billing"
+              focused={focused}
+              activeBg={activeBg}
+              activeText={activeText}
+              inactiveColor={colors.tabIconDefault}
+            />
           ),
         }}
       />
       <Tabs.Screen
         name="complaints"
         options={{
-          tabBarIcon: ({ focused, color }) => (
-            <TabIcon icon="!" label="Issues" focused={focused} color={color} />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon
+              Icon={MessageSquareWarning}
+              label="Issues"
+              focused={focused}
+              activeBg={activeBg}
+              activeText={activeText}
+              inactiveColor={colors.tabIconDefault}
+            />
           ),
         }}
       />
       <Tabs.Screen
         name="notices"
         options={{
-          tabBarIcon: ({ focused, color }) => (
-            <TabIcon icon="◉" label="Notices" focused={focused} color={color} />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon
+              Icon={Bell}
+              label="Notices"
+              focused={focused}
+              activeBg={activeBg}
+              activeText={activeText}
+              inactiveColor={colors.tabIconDefault}
+            />
           ),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          tabBarIcon: ({ focused, color }) => (
-            <TabIcon icon="◎" label="Profile" focused={focused} color={color} />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon
+              Icon={User}
+              label="Profile"
+              focused={focused}
+              activeBg={activeBg}
+              activeText={activeText}
+              inactiveColor={colors.tabIconDefault}
+            />
           ),
         }}
       />

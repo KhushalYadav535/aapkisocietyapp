@@ -1,31 +1,38 @@
+import { Platform } from 'react-native';
+
 export const Colors = {
   light: {
-    primary: '#5B4FE9',
-    primaryDark: '#4338CA',
-    primaryLight: '#EEF2FF',
-    secondary: '#9333EA',
-    accent: '#06B6D4',
-    background: '#F0F2F8',
-    surface: '#FFFFFF',
-    surfaceSecondary: '#F8FAFF',
-    card: '#FFFFFF',
-    cardBorder: '#E8ECF4',
-    text: '#0F172A',
-    textSecondary: '#475569',
-    textMuted: '#94A3B8',
-    error: '#EF4444',
-    success: '#10B981',
-    warning: '#F59E0B',
-    info: '#3B82F6',
+    // Awwwards 2026 Quiet Luxury Light Palette
+    primary: '#3B49DF',          // Yves Klein / Electric Indigo
+    primaryDark: '#2D37B8',
+    primaryLight: '#EEF0FC',     // Soft Indigo Silk
+    secondary: '#141413',        // Deep Espresso Obsidian
+    accent: '#C2410C',           // Warm Terracotta
+    background: '#F6F4EF',       // Warm Parchment / Alabaster
+    surface: '#FCFBF8',          // Porcelain Ivory
+    surfaceSecondary: '#EFECE6', // Soft Warm Stone
+    card: '#FFFFFF',             // Crisp Pure Card
+    cardBorder: '#E8E4DC',       // Hairline Warm Border
+    text: '#141413',             // Deep Espresso Ink
+    textSecondary: '#57534E',    // Warm Stone 600
+    textMuted: '#9C968E',        // Muted Sand
+    error: '#BE123C',            // Editorial Crimson
+    errorBg: '#FFF1F2',
+    success: '#047857',          // Botanical Emerald
+    successBg: '#ECFDF5',
+    warning: '#B45309',          // Warm Amber
+    warningBg: '#FFFBEB',
+    info: '#0369A1',             // Deep Ocean
+    infoBg: '#F0F9FF',
     tabBar: '#FFFFFF',
-    tabBarBorder: '#E8ECF4',
-    tabIconDefault: '#94A3B8',
-    tabIconSelected: '#5B4FE9',
-    inputBg: '#F8FAFF',
-    inputBorder: '#E2E8F0',
-    inputFocus: '#5B4FE9',
-    separator: '#F1F5F9',
-    overlay: 'rgba(15,23,42,0.6)',
+    tabBarBorder: '#E8E4DC',
+    tabIconDefault: '#9C968E',
+    tabIconSelected: '#141413',
+    inputBg: '#F6F4EF',
+    inputBorder: '#E2DDD3',
+    inputFocus: '#3B49DF',
+    separator: '#F0EDE6',
+    overlay: 'rgba(20, 20, 19, 0.45)',
   },
   dark: {
     primary: '#818CF8',
@@ -33,39 +40,56 @@ export const Colors = {
     primaryLight: '#1E1B4B',
     secondary: '#C084FC',
     accent: '#22D3EE',
-    background: '#080C1A',
+    background: '#090D16',
     surface: '#111827',
-    surfaceSecondary: '#0F172A',
+    surfaceSecondary: '#1E293B',
     card: '#111827',
-    cardBorder: '#1E2A3B',
-    text: '#F1F5F9',
+    cardBorder: '#1F2937',
+    text: '#F8FAFC',
     textSecondary: '#94A3B8',
-    textMuted: '#475569',
-    error: '#F87171',
+    textMuted: '#64748B',
+    error: '#FB7185',
+    errorBg: '#4C0519',
     success: '#34D399',
+    successBg: '#064E3B',
     warning: '#FBBF24',
-    info: '#60A5FA',
+    warningBg: '#451A03',
+    info: '#38BDF8',
+    infoBg: '#0C4A6E',
     tabBar: '#111827',
-    tabBarBorder: '#1E2A3B',
-    tabIconDefault: '#334155',
+    tabBarBorder: '#1F2937',
+    tabIconDefault: '#475569',
     tabIconSelected: '#818CF8',
     inputBg: '#0F172A',
-    inputBorder: '#1E2A3B',
+    inputBorder: '#1E293B',
     inputFocus: '#818CF8',
     separator: '#1E293B',
-    overlay: 'rgba(0,0,0,0.75)',
+    overlay: 'rgba(0, 0, 0, 0.72)',
   },
 };
 
 export const Gradients = {
-  primary: ['#5B4FE9', '#8B5CF6'] as [string, string],
-  success: ['#10B981', '#059669'] as [string, string],
-  warning: ['#F59E0B', '#D97706'] as [string, string],
-  error: ['#EF4444', '#DC2626'] as [string, string],
-  info: ['#3B82F6', '#2563EB'] as [string, string],
-  orange: ['#F97316', '#EA580C'] as [string, string],
-  pink: ['#EC4899', '#DB2777'] as [string, string],
-  teal: ['#14B8A6', '#0D9488'] as [string, string],
-  dark: ['#0F172A', '#1E293B'] as [string, string],
-  royal: ['#4338CA', '#7C3AED'] as [string, string],
+  primary: ['#3B49DF', '#5B67F1'] as [string, string],
+  obsidian: ['#141413', '#292524'] as [string, string],
+  success: ['#047857', '#10B981'] as [string, string],
+  warning: ['#B45309', '#F59E0B'] as [string, string],
+  error: ['#BE123C', '#F43F5E'] as [string, string],
+  info: ['#0369A1', '#0EA5E9'] as [string, string],
+  orange: ['#C2410C', '#EA580C'] as [string, string],
+  pink: ['#BE185D', '#EC4899'] as [string, string],
+  teal: ['#0F766E', '#14B8A6'] as [string, string],
+  dark: ['#141413', '#292524'] as [string, string],
+  royal: ['#3730A3', '#6D28D9'] as [string, string],
+  lightHero: ['#FFFFFF', '#F6F4EF'] as [string, string],
+};
+
+export const Typography = {
+  tabular: { fontVariant: ['tabular-nums'] as ('tabular-nums')[] },
+  serif: {
+    fontFamily: Platform.select({
+      ios: 'Georgia',
+      android: 'serif',
+      default: 'Georgia, serif',
+    }),
+  },
 };

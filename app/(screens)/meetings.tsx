@@ -1,13 +1,38 @@
 import {
-  View, Text, ScrollView, StyleSheet,
-  RefreshControl, ActivityIndicator, TouchableOpacity,
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  RefreshControl,
+  ActivityIndicator,
+  StatusBar,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { meetingAPI } from '../../lib/api';
 import { useThemeStore } from '../../store/themeStore';
 import { Colors } from '../../constants/Colors';
+import {
+  PageHeader,
+  SurfaceCard,
+  StatusPill,
+  EmptyState,
+} from '../../components/EditorialUI';
+import {
+  CalendarClock,
+  MapPin,
+  FileText,
+  CheckCircle2,
+  XCircle,
+  Radio,
+} from 'lucide-react-native';
+
+const STATUS_CONFIG: Record<string, { bg: string; color: string; icon: any }> = {
+  SCHEDULED: { bg: '#F0F9FF', color: '#0284C7', icon: CalendarClock },
+  ONGOING: { bg: '#ECFDF5', color: '#059669', icon: Radio },
+  COMPLETED: { bg: '#F1F5F9', color: '#475569', icon: CheckCircle2 },
+  CANCELLED: { bg: '#FFF1F2', color: '#E11D48', icon: XCircle },
+};
 
 export default function MeetingsScreen() {
   const { theme } = useThemeStore();
@@ -15,83 +40,96 @@ export default function MeetingsScreen() {
 
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['meetings'],
-    queryFn: () => meetingAPI.getAll().then(r => r.data),
+    queryFn: () => meetingAPI.getAll().then((r) => r.data),
   });
 
   const meetings: any[] = data?.meetings || [];
 
-  const STATUS_CONFIG: Record<string, { bg: string; text: string; emoji: string }> = {
-    SCHEDULED: { bg: '#eff6ff', text: '#1d4ed8', emoji: '📅' },
-    ONGOING: { bg: '#ecfdf5', text: '#065f46', emoji: '🟢' },
-    COMPLETED: { bg: '#f8fafc', text: '#475569', emoji: '✅' },
-    CANCELLED: { bg: '#fef2f2', text: '#b91c1c', emoji: '❌' },
-  };
-
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor={colors.primary} />
+        }
         contentContainerStyle={styles.scroll}
       >
-        <LinearGradient colors={['#ec4899', '#db2777']} style={styles.header}>
-          <Text style={styles.headerTitle}>🗳️ Meetings & Polls</Text>
-          <Text style={styles.headerSub}>{meetings.length} meeting{meetings.length !== 1 ? 's' : ''} scheduled</Text>
-        </LinearGradient>
+        <PageHeader
+          showBack
+          eyebrow="GOVERNANCE"
+          title="Meetings & Polls"
+          subtitle={`${meetings.length} meeting${meetings.length !== 1 ? 's' : ''} scheduled`}
+        />
 
         {isLoading ? (
-          <View style={styles.loadingWrap}><ActivityIndicator size="large" color={colors.primary} /></View>
-        ) : meetings.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <Text style={styles.emptyEmoji}>🗳️</Text>
-            <Text style={[styles.emptyText, { color: colors.textMuted }]}>No meetings scheduled</Text>
+          <View style={styles.loadingWrap}>
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
+        ) : meetings.length === 0 ? (
+          <EmptyState
+            icon={CalendarClock}
+            title="No meetings scheduled"
+            subtitle="Upcoming AGM, committee meetings, and society polls will appear here."
+          />
         ) : (
-          meetings.map((m: any, i: number) => {
-            const cfg = STATUS_CONFIG[m.status] || STATUS_CONFIG.SCHEDULED;
-            return (
-              <Animated.View key={m.id} entering={FadeInDown.delay(i * 60).duration(400)}>
-                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-                  <View style={styles.cardHeader}>
-                    <View style={[styles.statusIcon, { backgroundColor: cfg.bg }]}>
-                      <Text style={styles.statusEmoji}>{cfg.emoji}</Text>
-                    </View>
-                    <View style={styles.cardInfo}>
-                      <Text style={[styles.meetingTitle, { color: colors.text }]}>{m.title}</Text>
-                      <View style={[styles.statusBadge, { backgroundColor: cfg.bg }]}>
-                        <Text style={[styles.statusText, { color: cfg.text }]}>{m.status}</Text>
+          <View style={styles.list}>
+            {meetings.map((m: any, i: number) => {
+              const cfg = STATUS_CONFIG[m.status] || STATUS_CONFIG.SCHEDULED;
+              const Icon = cfg.icon;
+              return (
+                <Animated.View key={m.id} entering={FadeInDown.delay(i * 50).duration(400)}>
+                  <SurfaceCard style={styles.card}>
+                    <View style={styles.cardHeader}>
+                      <View style={[styles.statusIcon, { backgroundColor: cfg.bg }]}>
+                        <Icon size={20} color={cfg.color} strokeWidth={2.2} />
+                      </View>
+                      <View style={styles.cardInfo}>
+                        <Text style={[styles.meetingTitle, { color: colors.text }]}>{m.title}</Text>
+                        <StatusPill label={m.status || 'SCHEDULED'} color={cfg.color} bg={cfg.bg} dot />
                       </View>
                     </View>
-                  </View>
-                  {m.description && (
-                    <Text style={[styles.meetingDesc, { color: colors.textSecondary }]} numberOfLines={2}>{m.description}</Text>
-                  )}
-                  <View style={styles.meetingMeta}>
-                    {m.meeting_date && (
-                      <View style={styles.metaItem}>
-                        <Text style={styles.metaEmoji}>📅</Text>
-                        <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-                          {new Date(m.meeting_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })}
-                        </Text>
-                      </View>
-                    )}
-                    {m.location && (
-                      <View style={styles.metaItem}>
-                        <Text style={styles.metaEmoji}>📍</Text>
-                        <Text style={[styles.metaText, { color: colors.textSecondary }]}>{m.location}</Text>
-                      </View>
-                    )}
-                    {m.agenda && (
-                      <View style={styles.metaItem}>
-                        <Text style={styles.metaEmoji}>📋</Text>
-                        <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>{m.agenda}</Text>
-                      </View>
-                    )}
-                  </View>
-                </View>
-              </Animated.View>
-            );
-          })
+
+                    {m.description ? (
+                      <Text style={[styles.meetingDesc, { color: colors.textSecondary }]} numberOfLines={2}>
+                        {m.description}
+                      </Text>
+                    ) : null}
+
+                    <View style={[styles.meetingMeta, { borderTopColor: colors.separator }]}>
+                      {m.meeting_date ? (
+                        <View style={styles.metaItem}>
+                          <CalendarClock size={14} color={colors.textMuted} />
+                          <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                            {new Date(m.meeting_date).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'long',
+                              year: 'numeric',
+                            })}
+                          </Text>
+                        </View>
+                      ) : null}
+                      {m.location ? (
+                        <View style={styles.metaItem}>
+                          <MapPin size={14} color={colors.textMuted} />
+                          <Text style={[styles.metaText, { color: colors.textSecondary }]}>{m.location}</Text>
+                        </View>
+                      ) : null}
+                      {m.agenda ? (
+                        <View style={styles.metaItem}>
+                          <FileText size={14} color={colors.textMuted} />
+                          <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+                            {m.agenda}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </SurfaceCard>
+                </Animated.View>
+              );
+            })}
+          </View>
         )}
       </ScrollView>
     </View>
@@ -101,27 +139,15 @@ export default function MeetingsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { paddingBottom: 32 },
-  header: { margin: 16, borderRadius: 20, padding: 20 },
-  headerTitle: { fontSize: 20, fontWeight: '800', color: '#fff' },
-  headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 4 },
-  loadingWrap: { padding: 40, alignItems: 'center' },
-  emptyWrap: { padding: 60, alignItems: 'center', gap: 12 },
-  emptyEmoji: { fontSize: 48 },
-  emptyText: { fontSize: 16, fontWeight: '600' },
-  card: {
-    marginHorizontal: 16, marginBottom: 12, borderRadius: 18, padding: 16, borderWidth: 1, gap: 10,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2,
-  },
+  list: { paddingTop: 18 },
+  loadingWrap: { padding: 60, alignItems: 'center' },
+  card: { marginHorizontal: 20, marginBottom: 12, gap: 12 },
   cardHeader: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  statusIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  statusEmoji: { fontSize: 20 },
+  statusIcon: { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   cardInfo: { flex: 1, gap: 6 },
-  meetingTitle: { fontSize: 16, fontWeight: '700', lineHeight: 22 },
-  statusBadge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  statusText: { fontSize: 10, fontWeight: '700' },
+  meetingTitle: { fontSize: 16, fontWeight: '700', lineHeight: 22, letterSpacing: -0.2 },
   meetingDesc: { fontSize: 13, lineHeight: 20 },
-  meetingMeta: { gap: 6 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaEmoji: { fontSize: 13 },
-  metaText: { fontSize: 13 },
+  meetingMeta: { gap: 7, paddingTop: 10, borderTopWidth: 1 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  metaText: { fontSize: 13, fontWeight: '500', flex: 1 },
 });

@@ -1,7 +1,7 @@
 // Polyfills for Hermes / React Native compatibility
 
 // DOMException is not available in Hermes (React Native 0.81 + new arch references it)
-if (typeof global.DOMException === 'undefined') {
+if (typeof (globalThis as any).DOMException === 'undefined') {
   class DOMExceptionPolyfill extends Error {
     static readonly INDEX_SIZE_ERR = 1;
     static readonly DOMSTRING_SIZE_ERR = 2;
@@ -63,5 +63,5 @@ if (typeof global.DOMException === 'undefined') {
     }
   }
 
-  (global as any).DOMException = DOMExceptionPolyfill;
+  (globalThis as any).DOMException = DOMExceptionPolyfill;
 }
